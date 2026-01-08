@@ -1,9 +1,6 @@
-public import Swift
 public import ContainersPreview
-/// A protocol that represents an asynchronous writer capable of providing a buffer to write into.
-///
-/// ``AsyncWriter`` defines an interface for types that can asynchronously write elements
-/// to a destination by providing an output span buffer for efficient batch writing operations.
+
+/// A protocol that represents an asynchronous writer capable of accepting the contents of an InputSpan
 @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public protocol AsyncWriter<WriteElement, WriteFailure>: ~Copyable, ~Escapable {
   /// The type of elements that can be written by this writer.
@@ -32,7 +29,7 @@ public protocol AsyncWriter<WriteElement, WriteFailure>: ~Copyable, ~Escapable {
   /// try await fileWriter.write(dataBuffer.span)
   /// ```
   mutating func write(
-    _ span: borrowing InputSpan<WriteElement>
+    _ span: inout InputSpan<WriteElement>
   ) async throws(WriteFailure)
 }
 
@@ -64,7 +61,7 @@ extension AsyncWriter where Self: ~Copyable, Self: ~Escapable {
     defer { buffer.deallocate() }
     buffer[0] = consume element
     var span = InputSpan(buffer: buffer, initializedCount: 1)
-    _ = try await self.write(span)
+    _ = try await self.write(&span)
     if !span.isEmpty {
       return span.removeFirst()
     }
